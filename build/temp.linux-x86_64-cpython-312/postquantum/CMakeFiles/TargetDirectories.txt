@@ -1,0 +1,13 @@
+/home/donzi/pqe/postquant/build/temp.linux-x86_64-cpython-312/postquantum/CMakeFiles/postquantume.dir
+/home/donzi/pqe/postquant/build/temp.linux-x86_64-cpython-312/postquantum/CMakeFiles/edit_cache.dir
+/home/donzi/pqe/postquant/build/temp.linux-x86_64-cpython-312/postquantum/CMakeFiles/rebuild_cache.dir
+/home/donzi/pqe/postquant/build/temp.linux-x86_64-cpython-312/postquantum/CMakeFiles/list_install_components.dir
+/home/donzi/pqe/postquant/build/temp.linux-x86_64-cpython-312/postquantum/CMakeFiles/install.dir
+/home/donzi/pqe/postquant/build/temp.linux-x86_64-cpython-312/postquantum/CMakeFiles/install/local.dir
+/home/donzi/pqe/postquant/build/temp.linux-x86_64-cpython-312/postquantum/CMakeFiles/install/strip.dir
+/home/donzi/pqe/postquant/build/temp.linux-x86_64-cpython-312/postquantum/pybind11/CMakeFiles/edit_cache.dir
+/home/donzi/pqe/postquant/build/temp.linux-x86_64-cpython-312/postquantum/pybind11/CMakeFiles/rebuild_cache.dir
+/home/donzi/pqe/postquant/build/temp.linux-x86_64-cpython-312/postquantum/pybind11/CMakeFiles/list_install_components.dir
+/home/donzi/pqe/postquant/build/temp.linux-x86_64-cpython-312/postquantum/pybind11/CMakeFiles/install.dir
+/home/donzi/pqe/postquant/build/temp.linux-x86_64-cpython-312/postquantum/pybind11/CMakeFiles/install/local.dir
+/home/donzi/pqe/postquant/build/temp.linux-x86_64-cpython-312/postquantum/pybind11/CMakeFiles/install/strip.dir
