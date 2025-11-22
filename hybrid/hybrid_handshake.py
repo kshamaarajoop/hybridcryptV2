@@ -151,7 +151,10 @@ class HybridHandshake:
             raise ValueError("ServerHello does not contain ECDH public key.")
 
         #encapsulating pq shared secret
-        pq_ciphertext, z_pq = self.kem_encaps(server_hello.pq_public_key)
+         # FIX: Convert bytes to list[int] for encaps_768
+        pq_pk_list = list(server_hello.pq_public_key) if isinstance(server_hello.pq_public_key, bytes) else server_hello.pq_public_key
+        pq_ciphertext, z_pq = self.kem_encaps(pq_pk_list)
+        
         if isinstance(z_pq, list):                     # ← FIX
             z_pq = bytes(z_pq)
 
