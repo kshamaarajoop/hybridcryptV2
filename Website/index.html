@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hybrid ECDH + ML-KEM Handshake Visualization</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            display: flex;
+            padding: 30px;
+            gap: 30px;
+            min-height: 600px;
+            position: relative;
+        }
+        
+        .party {
+            flex: 1;
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            transition: all 0.3s;
+            max-height: 800px;
+            overflow-y: auto;
+        }
+        
+        .party.active {
+            transform: scale(1.02);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+        
+        .party-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #dee2e6;
+        }
+        
+        .party-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            color: white;
+        }
+        
+        .client-icon {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+        
+        .server-icon {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+        }
+        
+        .party-title {
+            flex: 1;
+        }
+        
+        .party-title h2 {
+            font-size: 1.8em;
+            margin-bottom: 5px;
+        }
+        
+        .party-title .status {
+            font-size: 0.9em;
+            color: #6c757d;
+        }
+        
+        .key-section {
+            margin-bottom: 20px;
+        }
+        
+        .key-label {
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9em;
+        }
+        
+        .key-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .ecdh-badge {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+        
+        .pq-badge {
+            background: #f3e5f5;
+            color: #7b1fa2;
+        }
+        
+        .key-value {
+            background: white;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            padding: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.75em;
+            word-break: break-all;
+            min-height: 50px;
+            transition: all 0.3s;
+            max-height: 120px;
+            overflow-y: auto;
+            line-height: 1.4;
+        }
+        
+        .key-value.highlight {
+            border-color: #667eea;
+            background: #f0f3ff;
+            animation: pulse 1s ease-in-out;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        
+        .key-value.empty {
+            color: #adb5bd;
+            font-style: italic;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .center-column {
+            width: 320px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .message-flow {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            flex: 1;
+            position: relative;
+        }
+        
+        .flow-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            text-align: center;
+            color: #495057;
+        }
+        
+        .message {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            border-left: 4px solid #dee2e6;
+            opacity: 0.3;
+            transition: all 0.3s;
+            position: relative;
+            min-height: 70px;
+        }
+        
+        .message.active {
+            opacity: 1;
+            border-left-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+        
+        .message-label {
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+        
+        .message-content {
+            font-size: 0.8em;
+            color: #6c757d;
+        }
+        
+        .arrow-animated {
+            text-align: center;
+            font-size: 2em;
+            color: #667eea;
+            position: relative;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .arrow-right {
+            animation: slideRight 1.5s ease-in-out infinite;
+        }
+        
+        .arrow-left {
+            animation: slideLeft 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes slideRight {
+            0% { transform: translateX(-10px); opacity: 0.3; }
+            50% { transform: translateX(5px); opacity: 1; }
+            100% { transform: translateX(-10px); opacity: 0.3; }
+        }
+        
+        @keyframes slideLeft {
+            0% { transform: translateX(10px); opacity: 0.3; }
+            50% { transform: translateX(-5px); opacity: 1; }
+            100% { transform: translateX(10px); opacity: 0.3; }
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: white;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+        
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+        }
+        
+        .btn-secondary:hover:not(:disabled) {
+            background: #5a6268;
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .progress-bar {
+            background: #e9ecef;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.5s ease;
+            width: 0%;
+        }
+        
+        .step-indicator {
+            text-align: center;
+            font-size: 1.1em;
+            color: #495057;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .combined-secret {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        
+        .combined-secret h3 {
+            text-align: center;
+            margin-bottom: 15px;
+            color: #d84315;
+            font-size: 1.1em;
+        }
+        
+        .secret-formula {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            margin-bottom: 15px;
+        }
+        
+        .session-keys {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .session-key {
+            background: white;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 0.7em;
+        }
+        
+        .session-key-label {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #d84315;
+        }
+        
+        .legend {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        
+        .legend-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        .legend-items {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            font-size: 0.9em;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        .copy-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.75em;
+            margin-left: 5px;
+            transition: background 0.3s;
+        }
+
+        .copy-btn:hover {
+            background: #764ba2;
+        }
+
+        .copied {
+            animation: copyFlash 0.5s ease;
+        }
+
+        @keyframes copyFlash {
+            0% { background: #4caf50; }
+            100% { background: #667eea; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 Hybrid ECDH + ML-KEM Handshake</h1>
+            <p>Post-Quantum Key Exchange Visualization</p>
+        </div>
+        
+        <div style="padding: 20px 30px;">
+            <div class="step-indicator" id="stepIndicator">
+                Ready to start handshake
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressBar"></div>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <!-- Client Side -->
+            <div class="party" id="clientParty">
+                <div class="party-header">
+                    <div class="party-icon client-icon">💻</div>
+                    <div class="party-title">
+                        <h2>Client</h2>
+                        <div class="status" id="clientStatus">Waiting...</div>
+                    </div>
+                </div>
+                
+                <div class="key-section">
+                    <div class="key-label">
+                        <span class="key-badge ecdh-badge">ECDH</span>
+                        Client ECDH Public Key
+                    </div>
+                    <div class="key-value empty" id="clientEcdhPub">
+                        Not generated yet
+                    </div>
+                </div>
+                
+                <div class="key-section">
+                    <div class="key-label">
+                        <span class="key-badge ecdh-badge">ECDH</span>
+                        ECDH Shared Secret (Z_ecdh)
+                    </div>
+                    <div class="key-value empty" id="clientEcdhSecret">
+                        Not computed yet
+                    </div>
+                </div>
+                
+                <div class="key-section">
+                    <div class="key-label">
+                        <span class="key-badge pq-badge">ML-KEM</span>
+                        PQ Ciphertext
+                    </div>
+                    <div class="key-value empty" id="clientPqCt">
+                        Not generated yet
+                    </div>
+                </div>
+                
+                <div class="key-section">
+                    <div class="key-label">
+                        <span class="key-badge pq-badge">ML-KEM</span>
+                        PQ Shared Secret (K_pq)
+                    </div>
+                    <div class="key-value empty" id="clientPqSecret">
+                        Not computed yet
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Center Column -->
+            <div class="center-column">
+                <div class="message-flow">
+                    <div class="flow-title">📤 Message Flow</div>
+                    
+                    <div class="message" id="msg1">
+                        <div class="message-label">1. ServerHello →</div>
+                        <div class="message-content">
+                            Server sends:<br>
+                            • PQ Public Key<br>
+                            • ECDH Public Key
+                        </div>
+                        <div class="arrow-animated arrow-right">→</div>
+                    </div>
+                    
+                    <div class="message" id="msg2">
+                        <div class="message-label">2. ClientHello ←</div>
+                        <div class="message-content">
+                            Client sends:<br>
+                            • ECDH Public Key<br>
+                            • PQ Ciphertext
+                        </div>
+                        <div class="arrow-animated arrow-left">←</div>
+                    </div>
+                    
+                    <div class="message" id="msg3">
+                        <div class="message-label">3. Key Derivation ✓</div>
+                        <div class="message-content">
+                            Both sides derive:<br>
+                            • Hybrid Secret<br>
+                            • Session Keys
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="controls">
+                    <button class="btn-primary" id="startBtn" onclick="startHandshake()">
+                        Start Handshake
+                    </button>
+                    <button class="btn-secondary" id="resetBtn" onclick="resetDemo()" disabled>
+                        Reset
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Server Side -->
+            <div class="party" id="serverParty">
+                <div class="party-header">
+                    <div class="party-icon server-icon">🖥️</div>
+                    <div class="party-title">
+                        <h2>Server</h2>
+                        <div class="status" id="serverStatus">Waiting...</div>
+                    </div>
+                </div>
+                
+                <div class="key-section">
+                    <div class="key-label">
+                        <span class="key-badge pq-badge">ML-KEM</span>
+                        Server PQ Public Key
+                    </div>
+                    <div class="key-value empty" id="serverPqPub">
+                        Not generated yet
+                    </div>
+                </div>
+                
+                <div class="key-section">
+                    <div class="key-label">
+                        <span class="key-badge ecdh-badge">ECDH</span>
+                        Server ECDH Public Key
+                    </div>
+                    <div class="key-value empty" id="serverEcdhPub">
+                        Not generated yet
+                    </div>
+                </div>
+                
+                <div class="key-section">
+                    <div class="key-label">
+                        <span class="key-badge ecdh-badge">ECDH</span>
+                        ECDH Shared Secret (Z_ecdh)
+                    </div>
+                    <div class="key-value empty" id="serverEcdhSecret">
+                        Not computed yet
+                    </div>
+                </div>
+                
+                <div class="key-section">
+                    <div class="key-label">
+                        <span class="key-badge pq-badge">ML-KEM</span>
+                        PQ Shared Secret (K_pq)
+                    </div>
+                    <div class="key-value empty" id="serverPqSecret">
+                        Not computed yet
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div style="padding: 30px;" id="combinedSection" style="display: none;">
+            <div class="combined-secret">
+                <h3>🔑 Derived Session Keys</h3>
+                <div class="session-keys">
+                    <div class="session-key">
+                        <div class="session-key-label">Client → Server Key</div>
+                        <div class="key-value" id="c2sKey" style="font-size: 0.7em; max-height: 100px;">-</div>
+                    </div>
+                    <div class="session-key">
+                        <div class="session-key-label">Server → Client Key</div>
+                        <div class="key-value" id="s2cKey" style="font-size: 0.7em; max-height: 100px;">-</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div style="padding: 30px;">
+            <div class="legend">
+                <div class="legend-title">Legend</div>
+                <div class="legend-items">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #e3f2fd; border: 2px solid #1976d2;"></div>
+                        <span>Classical ECDH (Forward Secrecy)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f3e5f5; border: 2px solid #7b1fa2;"></div>
+                        <span>Post-Quantum ML-KEM</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: linear-gradient(135deg, #ffecd2, #fcb69f);"></div>
+                        <span>Hybrid Combined Secret</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+    let sessionId = null;
+    
+    function truncateKey(key, maxLen = 64) {
+        if (!key) return "N/A";
+        if (key.length <= maxLen) return key;
+        return key.substring(0, maxLen / 2) + "\n..." + key.substring(key.length - maxLen / 2);
+    }
+    
+    function updateElement(id, value, highlight = true) {
+        const el = document.getElementById(id);
+        el.textContent = truncateKey(value);
+        el.classList.remove('empty');
+        if (highlight) {
+            el.classList.add('highlight');
+            setTimeout(() => el.classList.remove('highlight'), 1000);
+        }
+    }
+
+    function updateStatus(party, status) {
+        document.getElementById(`${party}Status`).textContent = status;
+    }
+
+    function updateProgress(percent) {
+        document.getElementById('progressBar').style.width = percent + '%';
+    }
+
+    function activateMessage(msgId) {
+        document.querySelectorAll('.message').forEach(m => m.classList.remove('active'));
+        document.getElementById(msgId)?.classList.add('active');
+    }
+
+    async function startHandshake() {
+        document.getElementById('startBtn').disabled = true;
+        document.getElementById('resetBtn').disabled = false;
+
+        //-----------------------------
+        //  STEP 1 – SERVER HELLO
+        //-----------------------------
+        updateProgress(10);
+        updateStatus("server", "Generating keys...");
+        activateMessage("msg1");
+
+        const resp1 = await fetch("http://localhost:8000/api/v1/handshake/server-hello", {
+            method: "POST"
+        });
+
+        if (!resp1.ok) {
+            alert("ServerHello failed");
+            return;
+        }
+
+        const serverData = await resp1.json();
+        sessionId = serverData.session_id;
+
+        const sh = serverData.server_hello;
+
+        updateElement("serverPqPub", sh.pq_public_key);
+        updateElement("serverEcdhPub", sh.ecdh_public_key);
+        updateStatus("server", "✓ ServerHello sent");
+        updateProgress(25);
+        
+        await new Promise(r => setTimeout(r, 800));
+
+        //-----------------------------
+        // STEP 2 – CLIENT HELLO
+        //-----------------------------
+        updateStatus("client", "Processing ServerHello...");
+        activateMessage("msg2");
+        updateProgress(40);
+
+        const CLIENT_HELLO_BODY = JSON.stringify({
+            server_hello: sh
+        });
+
+        const resp2 = await fetch("http://localhost:8000/api/v1/handshake/client-hello", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-Session-ID": sessionId
+            },
+            body: CLIENT_HELLO_BODY
+        });
+
+        if (!resp2.ok) {
+            const error = await resp2.json();
+            alert("ClientHello failed: " + error.detail);
+            return;
+        }
+
+        const clientResp = await resp2.json();
+
+        updateProgress(65);
+
+        //-----------------------------
+        // CLIENT SIDE VALUES
+        //-----------------------------
+        updateElement("clientEcdhPub", clientResp.ecdh_public_key);
+        updateElement("clientPqCt", clientResp.pq_ciphertext);
+        updateElement("clientEcdhSecret", clientResp.z_ecdh);
+        updateElement("clientPqSecret", clientResp.k_pq);
+        updateStatus("client", "✓ ClientHello sent");
+
+        await new Promise(r => setTimeout(r, 800));
+
+        //-----------------------------
+        // SERVER COMPUTES SECRETS
+        //-----------------------------
+        updateStatus("server", "Computing secrets...");
+        updateElement("serverEcdhSecret", clientResp.z_ecdh);
+        updateElement("serverPqSecret", clientResp.k_pq);
+        updateStatus("server", "✓ Secrets computed");
+        updateProgress(80);
+
+        await new Promise(r => setTimeout(r, 600));
+
+        //-----------------------------
+        // HYBRID SECRET DERIVATION
+        //-----------------------------
+        updateStatus("client", "Deriving session keys...");
+        updateStatus("server", "Deriving session keys...");
+        activateMessage("msg3");
+
+        const fullSecretReq = await fetch(`http://localhost:8000/api/v1/handshake/finish`, {
+            method: "POST",
+            headers: {
+                "X-Session-ID": sessionId
+            }
+        });
+
+        if (!fullSecretReq.ok) {
+            const error = await fullSecretReq.json();
+            alert("Handshake finish failed: " + error.detail);
+            return;
+        }
+        
+        const result = await fullSecretReq.json();
+
+        updateElement('c2sKey', result.client_to_server_key || '-');
+        updateElement('s2cKey', result.server_to_client_key || '-');
+
+        updateStatus("client", "✓ Handshake complete");
+        updateStatus("server", "✓ Handshake complete");
+
+        document.getElementById("combinedSection").style.display = "block";
+        updateProgress(100);
+        document.getElementById('stepIndicator').textContent = "🎉 Secure Channel Established! Both parties now share identical session keys.";
+    }
+
+    function resetDemo() {
+        location.reload();
+    }
+</script>
+
+</body>
+</html>
